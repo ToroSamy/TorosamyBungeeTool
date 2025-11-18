@@ -1,0 +1,11 @@
+motds:
+  www:
+    image: 1.png
+    version: "purpur-1.21.8"
+    max: 100
+    online: 100
+    sample:
+      - "§bThe time you enjoy wasting is not wasted time."
+      - "                                         §9—— By Russell"
+    info-top-line: "<gradient:#EEC4A7:#FEDCEE>         如果能在浪费时间中获得乐趣, 那就不是浪费时间&r"
+    info-bottom-line: "<gradient:#654EA3:#FEDCEE>------请前往官网 https://www.bitlie.net 注册账号------"

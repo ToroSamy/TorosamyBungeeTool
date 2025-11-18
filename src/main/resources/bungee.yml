@@ -1,0 +1,5 @@
+name: TorosamyMOTD
+version: '1.0-SNAPSHOT'
+main: net.torosamy.torosamyMOTD.TorosamyMOTD
+authors: [ Torosamy,yweiyang ]
+website: https://www.bitlie.net
