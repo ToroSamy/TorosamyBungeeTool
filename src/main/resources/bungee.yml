@@ -1,5 +1,6 @@
-name: TorosamyMOTD
+name: TorosamyBungeeTool
 version: '1.0-SNAPSHOT'
-main: net.torosamy.torosamyMOTD.TorosamyMOTD
+main: net.torosamy.torosamyBungeeTool.TorosamyBungeeTool
+author: Torosamy
 authors: [ Torosamy,yweiyang ]
 website: https://www.bitlie.net

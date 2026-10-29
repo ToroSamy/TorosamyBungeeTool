@@ -1,11 +1,77 @@
 motds:
   www:
     image: 1.png
-    version: "purpur-1.21.8"
-    max: 100
+    version: "purpur-26.3"
+    max: 2026
     online: 100
     sample:
-      - "§bThe time you enjoy wasting is not wasted time."
-      - "                                         §9—— By Russell"
-    info-top-line: "<gradient:#EEC4A7:#FEDCEE>         如果能在浪费时间中获得乐趣, 那就不是浪费时间&r"
-    info-bottom-line: "<gradient:#654EA3:#FEDCEE>------请前往官网 https://www.bitlie.net 注册账号------"
+      - "§c任何问题, 请前往官网 https://www.bitlie.net 联系我们!"
+    info-top-line: "  <gradient:#A8E6CF:#DCEDC1>&l【如果你能在浪费时间中获得乐趣，那就不算浪费时间】"
+    info-bottom-line: "                                  <gradient:#7A8F85:#C8D8CF>&m      &r<gradient:#C8D8CF:green>&l 伯特兰 · 罗素"
+  bitlie:
+    image: 1.png
+    version: "purpur-26.3"
+    max: 2026
+    online: 100
+    sample:
+      - "§c任何问题, 请前往官网 https://www.bitlie.net 联系我们!"
+    info-top-line: "  <gradient:#A7D8FF:#D7B8FF>&l【真正的闲暇是为所欲为的自由，不是一事不做，无聊偷懒】&r"
+    info-bottom-line: "                                                   <gradient:#A7D8FF:#D7B8FF>&m      &r<gradient:#D7B8FF:#D7B8FF>&l 萧伯纳"
+  net:
+    image: 1.png
+    version: "purpur-26.3"
+    max: 2026
+    online: 100
+    sample:
+      - "§c任何问题, 请前往官网 https://www.bitlie.net 联系我们!"
+    info-top-line: "  <gradient:red:#EEC4A7>&l【宁可虚度光阴而一无所获，也好过从未虚度过】&r"
+    info-bottom-line: "                                            <gradient:#EEC4A7:#EEC4A7>&m      &r<gradient:#EEC4A7:red>&l 詹姆斯 · 瑟伯"
+# 玩家从子服被踢出时自动转送到其他服务器 (BungeeKick 功能)
+kick:
+  enabled: true
+  # 转送目标服务器, 通常是 lobby/hub
+  server-name: lobby
+  # 是否把被踢原因发送给玩家
+  show-kick-message: true
+  # 提示文本, 后面会拼接被踢原因, 支持 & 与 § 颜色代码
+  kick-message: "&6你已被踢出! 原因:&4 "
+
+# 进服失败时的统一提示 (覆盖 BungeeCord 自带的英文原因, 例如
+# "Kicked whilst connecting to lobby: ..."、"You are already connected to this proxy!"、"Exception Connecting: ...")
+join-failure:
+  enabled: true
+  # 玩家还没进入到任何子服就被断开时显示的提示, 支持 & 与 § 颜色代码
+  message: "&c加入失败, 请前往官网 https://www.bitlie.net 联系我们!"
+
+# 所有提示消息, 支持 & 与 § 颜色代码, %xxx% 为可用占位符
+messages:
+  # 没有权限执行指令
+  no-permission: "&b[服务器娘]&c你没有权限执行该指令"
+
+  # /tbt 用法提示
+  main-usage: "&b[服务器娘]&c指令正确用法: &e/tbt reload &7或 &e/tbt status"
+  # /tbt reload 成功, 占位符: %motd_amount% %kick_status%
+  reload-success: "&b[服务器娘]&a配置已重载: &e%motd_amount% &a个 MOTD, 踢出转送 %kick_status%"
+  # /tbt status 输出, 占位符: %motd_amount% %kick_status% %records%
+  status-header: "&b[服务器娘]&a当前状态:"
+  status-motd-amount: "&7- MOTD 数量: &f%motd_amount%"
+  status-kick: "&7- 踢出转送: &f%kick_status%"
+  status-records: "&7- 未导出的连接记录: &f%records%"
+  # 踢出转送的开关状态, 占位符: %server%
+  kick-enabled: "&a已开启 &7-> &e%server%"
+  kick-disabled: "&c已关闭"
+
+  # /connect 提示, 占位符: %player% %server%
+  connect-usage: "&b[服务器娘]&c指令正确用法: &econnect <server_name> <player_name>"
+  connect-server-not-found: "&b[服务器娘]&c未查询到该子服务器"
+  connect-player-not-found: "&b[服务器娘]&c未查询到该玩家或玩家不在线"
+  connect-sending: "&b[服务器娘]&a正在将 &e%player% &a发送到 &e%server%"
+
+  # /name 提示, 占位符: %player% %time%
+  name-usage: "&b[服务器娘]&c指令正确用法: &ename save|look"
+  name-look-empty: "&b[服务器娘]&e目前没有记录到尝试连接的玩家"
+  name-look-entry: "&b[服务器娘]&e%player%&7: &f%time%"
+  name-save-success: "&b[服务器娘]&a已把当前记录导出到 logs 目录"
+
+  # 没有任何 motds 配置时, 服务器列表显示的文本 (支持 MiniMessage 与 & 颜色代码)
+  motd-empty: "<red>TorosamyBungeeTool: 未找到可用的 MOTD 配置"
