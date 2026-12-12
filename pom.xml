@@ -6,12 +6,13 @@
 
     <groupId>net.torosamy</groupId>
     <artifactId>TorosamyBungeeTool</artifactId>
-    <version>1.0-SNAPSHOT</version>
+    <version>${revision}</version>
     <packaging>jar</packaging>
 
     <name>TorosamyBungeeTool</name>
 
     <properties>
+        <revision>1.0-SNAPSHOT</revision>
         <java.version>17</java.version>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <bungeecord.version>26.1-R0.1-SNAPSHOT</bungeecord.version>
