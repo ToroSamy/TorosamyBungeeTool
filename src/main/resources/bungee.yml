@@ -1,5 +1,5 @@
 name: TorosamyBungeeTool
-version: '1.0-SNAPSHOT'
+version: '1.0'
 main: net.torosamy.torosamyBungeeTool.TorosamyBungeeTool
 author: Torosamy
 authors: [ Torosamy,yweiyang ]

@@ -3,7 +3,8 @@ motds:
     image: 1.png
     version: "purpur-26.3"
     max: 2026
-    online: 100
+    min-online: 90
+    max-online: 100
     sample:
       - "§c任何问题, 请前往官网 https://www.bitlie.net 联系我们!"
     info-top-line: "  <gradient:#A8E6CF:#DCEDC1>&l【如果你能在浪费时间中获得乐趣，那就不算浪费时间】"
@@ -12,7 +13,8 @@ motds:
     image: 1.png
     version: "purpur-26.3"
     max: 2026
-    online: 100
+    min-online: 90
+    max-online: 100
     sample:
       - "§c任何问题, 请前往官网 https://www.bitlie.net 联系我们!"
     info-top-line: "  <gradient:#A7D8FF:#D7B8FF>&l【真正的闲暇是为所欲为的自由，不是一事不做，无聊偷懒】&r"
@@ -21,7 +23,8 @@ motds:
     image: 1.png
     version: "purpur-26.3"
     max: 2026
-    online: 100
+    min-online: 90
+    max-online: 100
     sample:
       - "§c任何问题, 请前往官网 https://www.bitlie.net 联系我们!"
     info-top-line: "  <gradient:red:#EEC4A7>&l【宁可虚度光阴而一无所获，也好过从未虚度过】&r"
@@ -43,20 +46,44 @@ join-failure:
   # 玩家还没进入到任何子服就被断开时显示的提示, 支持 & 与 § 颜色代码
   message: "&c加入失败, 请前往官网 https://www.bitlie.net 联系我们!"
 
+
+bridge:
+  enabled: true
+  # 监听地址；机器人和 MC 网络不在同一台机器时，需在防火墙放行 port
+  bind: "0.0.0.0"
+  port: 25566
+  # 机器人握手时携带：Authorization: Bearer <token>
+  token: "7b364f6e81dc1b4bc72bc86d7b804b52903667d2fdd79dc73318a824e348ab54"
+  max-connections: 1
+  # WS ping 间隔（秒），<= 0 关闭
+  ping-interval-seconds: 30
+  # 单帧最大字符数
+  max-message-bytes: 65536
+  # 每秒每个连接最多请求数，<= 0 关闭
+  request-rate-limit: 20
+  channel: "torosamy:bridge"
+admin-permission: "torosamybungeetool.admin"
+
 # 所有提示消息, 支持 & 与 § 颜色代码, %xxx% 为可用占位符
 messages:
   # 没有权限执行指令
   no-permission: "&b[服务器娘]&c你没有权限执行该指令"
-
+  help:
+    - "/tbt reload"
+    - "/tbt status"
+    - "/tbt connect <server_name> <player_name>"
+    - "/tbt track look"
+    - "/tbt track save"
   # /tbt 用法提示
-  main-usage: "&b[服务器娘]&c指令正确用法: &e/tbt reload &7或 &e/tbt status"
+  statue-usage: "&b[服务器娘]&c指令正确用法: &e/tbt reload &7或 &e/tbt status"
   # /tbt reload 成功, 占位符: %motd_amount% %kick_status%
   reload-success: "&b[服务器娘]&a配置已重载: &e%motd_amount% &a个 MOTD, 踢出转送 %kick_status%"
   # /tbt status 输出, 占位符: %motd_amount% %kick_status% %records%
-  status-header: "&b[服务器娘]&a当前状态:"
-  status-motd-amount: "&7- MOTD 数量: &f%motd_amount%"
-  status-kick: "&7- 踢出转送: &f%kick_status%"
-  status-records: "&7- 未导出的连接记录: &f%records%"
+  status:
+    - "&b[服务器娘]&a当前状态:"
+    - "&7- MOTD 数量: &f%motd_amount%"
+    - "&7- 踢出转送: &f%kick_status%"
+    - "&7- 未导出的连接记录: &f%records%"
   # 踢出转送的开关状态, 占位符: %server%
   kick-enabled: "&a已开启 &7-> &e%server%"
   kick-disabled: "&c已关闭"
@@ -67,11 +94,45 @@ messages:
   connect-player-not-found: "&b[服务器娘]&c未查询到该玩家或玩家不在线"
   connect-sending: "&b[服务器娘]&a正在将 &e%player% &a发送到 &e%server%"
 
-  # /name 提示, 占位符: %player% %time%
-  name-usage: "&b[服务器娘]&c指令正确用法: &ename save|look"
-  name-look-empty: "&b[服务器娘]&e目前没有记录到尝试连接的玩家"
-  name-look-entry: "&b[服务器娘]&e%player%&7: &f%time%"
-  name-save-success: "&b[服务器娘]&a已把当前记录导出到 logs 目录"
+  # /tbt track 提示, 占位符: %player% %time%
+  track-usage: "&b[服务器娘]&c指令正确用法: &etbt track save|look"
+  track-look-empty: "&b[服务器娘]&e目前没有记录到尝试连接的玩家"
+  track-look-entry: "&b[服务器娘]&e%player%&7: &f%time%"
+  track-save-success: "&b[服务器娘]&a已把当前记录导出到 logs 目录"
 
   # 没有任何 motds 配置时, 服务器列表显示的文本 (支持 MiniMessage 与 & 颜色代码)
   motd-empty: "<red>TorosamyBungeeTool: 未找到可用的 MOTD 配置"
+
+  # 控制台日志消息, 支持 %xxx% 占位符
+  log:
+    plugin-enabled: "TorosamyBungeeTool 已启用!"
+    plugin-disabled: "TorosamyBungeeTool 已禁用!"
+    create-folder-failed: "无法创建文件夹: %path%"
+    config-load-failed: "读取配置文件 config.yml 失败, 将使用空配置"
+    default-config-missing: "插件内缺少默认配置文件 %file%"
+    default-config-save-failed: "保存默认配置文件失败"
+    connect-missing-name: "can not find player name"
+    connect-attempt: "%player% try to connect server..."
+    bridge-token-empty: "bridge.token 为空，桥接服务未启动"
+    bridge-started: "桥接 WS 服务已启动: %address%"
+    bridge-unauthorized: "拒绝未授权桥接连接: %address%"
+    bridge-connected: "机器人已连接: %address%"
+    bridge-closed: "桥接连接关闭: code=%code% reason=%reason% remote=%remote%"
+    bridge-error: "桥接 WS 错误: %address% %error%"
+    bridge-stop-failed: "关闭桥接服务失败: %error%"
+    bridge-send-failed: "发送 WS 消息失败: %error%"
+    bridge-invalid-plugin-message: "忽略非法插件消息，长度=%length%"
+    bridge-plugin-message-failed: "转发桥接消息到子服失败: %error%"
+    join-failure-intercept-failed: "无法接管玩家连接通道, 进服失败统一提示将不可用"
+    kick-server-not-found: "kick.server-name 指向的服务器不存在: %server%, 踢出转送将不会生效"
+    motd-parse-failed: "MOTD 文本解析失败: %message%"
+    motd-favicon-folder-failed: "无法创建图标文件夹: %path%"
+    motd-favicon-missing: "图标文件不存在: %path%"
+    motd-favicon-invalid: "无法读取图标文件(格式不支持): %file%"
+    motd-favicon-size: "图标必须是 64x64 像素: %file% (当前 %width%x%height%)"
+    motd-favicon-load-failed: "加载图标失败: %file%"
+    motd-load-failed: "加载 MOTD [%key%] 失败, 已跳过"
+    motd-empty-config: "未找到有效的 MOTD 配置, 请检查 config.yml 的 motds 段"
+    track-folder-failed: "无法创建日志文件夹: %path%"
+    track-save-failed: "保存玩家记录失败"
+    track-saved: "已将 %amount% 名玩家记录写入 %file%"

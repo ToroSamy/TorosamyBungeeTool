@@ -4,43 +4,44 @@ import net.md_5.bungee.api.CommandSender;
 import net.md_5.bungee.api.config.ServerInfo;
 import net.md_5.bungee.api.connection.ProxiedPlayer;
 import net.torosamy.torosamyBungeeTool.TorosamyBungeeTool;
-import net.torosamy.torosamyBungeeTool.message.MessageManager;
+import net.torosamy.torosamyBungeeTool.config.ConfigManager;
+import net.torosamy.torosamyBungeeTool.utils.MessageUtils;
 
-public class ConnectCommand extends AdminCommand {
+public final class ConnectCommand {
+    private static final ConnectCommand instance = new ConnectCommand();
 
-    public ConnectCommand() {
-        super("connect");
+    private ConnectCommand() {
     }
 
-    @Override
     public void execute(CommandSender commandSender, String[] strings) {
-        if (!hasPermission(commandSender)) {
-            deny(commandSender);
+        if (strings.length != 3) {
+            MessageUtils.sendMessage(commandSender, ConfigManager.messages_connectUsage());
             return;
         }
 
-        if (strings.length != 2 || strings[0].isEmpty()) {
-            MessageManager.send(commandSender, "connect-usage");
-            return;
-        }
-
-        ServerInfo serverInfo = TorosamyBungeeTool.getInstance().getProxy().getServerInfo(strings[0]);
+        ServerInfo serverInfo = TorosamyBungeeTool.getInstance().getProxy().getServerInfo(strings[1]);
 
         if (serverInfo == null) {
-            MessageManager.send(commandSender, "connect-server-not-found");
+            MessageUtils.sendMessage(commandSender, ConfigManager.messages_connectServerNotFound());
             return;
         }
 
-        ProxiedPlayer player = TorosamyBungeeTool.getInstance().getProxy().getPlayer(strings[1]);
+        ProxiedPlayer player = TorosamyBungeeTool.getInstance().getProxy().getPlayer(strings[2]);
 
         if (player == null || !player.isConnected()) {
-            MessageManager.send(commandSender, "connect-player-not-found");
+            MessageUtils.sendMessage(commandSender, ConfigManager.messages_connectPlayerNotFound());
             return;
         }
 
-        MessageManager.send(commandSender, "connect-sending",
-                "player", player.getName(),
-                "server", serverInfo.getName());
+        String message = ConfigManager.messages_connectSending()
+                .replace("%player%", player.getName())
+                .replace("%server%", serverInfo.getName());
+        MessageUtils.sendMessage(commandSender, message);
+
         player.connect(serverInfo);
+    }
+
+    public static ConnectCommand getInstance() {
+        return instance;
     }
 }

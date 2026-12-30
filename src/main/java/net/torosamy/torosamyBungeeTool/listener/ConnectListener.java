@@ -4,8 +4,9 @@ import net.md_5.bungee.api.connection.PendingConnection;
 import net.md_5.bungee.api.event.PreLoginEvent;
 import net.md_5.bungee.api.plugin.Listener;
 import net.md_5.bungee.event.EventHandler;
-import net.torosamy.torosamyBungeeTool.TorosamyBungeeTool;
-import net.torosamy.torosamyBungeeTool.player.PlayerTracker;
+import net.torosamy.torosamyBungeeTool.commands.TrackCommand;
+import net.torosamy.torosamyBungeeTool.config.ConfigManager;
+import net.torosamy.torosamyBungeeTool.utils.MessageUtils;
 
 public class ConnectListener implements Listener {
 
@@ -15,11 +16,11 @@ public class ConnectListener implements Listener {
         String playerName = connection == null ? null : connection.getName();
 
         if (playerName == null || playerName.isEmpty()) {
-            TorosamyBungeeTool.getInstance().getLogger().info("can not find player name");
+            MessageUtils.INFO(ConfigManager.messages_logConnectMissingName());
             return;
         }
 
-        TorosamyBungeeTool.getInstance().getLogger().info(playerName + " try to connect server...");
-        PlayerTracker.record(playerName);
+        MessageUtils.INFO(ConfigManager.messages_logConnectAttempt().replace("%player%", playerName));
+        TrackCommand.record(playerName);
     }
 }

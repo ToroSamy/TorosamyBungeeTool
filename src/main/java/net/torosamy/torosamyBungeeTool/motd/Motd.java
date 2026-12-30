@@ -6,7 +6,8 @@ import net.md_5.bungee.api.ChatColor;
 import net.md_5.bungee.api.Favicon;
 import net.md_5.bungee.config.Configuration;
 import net.torosamy.torosamyBungeeTool.TorosamyBungeeTool;
-import net.torosamy.torosamyBungeeTool.message.MessageManager;
+import net.torosamy.torosamyBungeeTool.config.ConfigManager;
+import net.torosamy.torosamyBungeeTool.utils.MessageUtils;
 
 import javax.imageio.ImageIO;
 import java.awt.image.BufferedImage;
@@ -16,7 +17,7 @@ import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.logging.Level;
+import java.util.concurrent.ThreadLocalRandom;
 
 public class Motd {
     private static final String LEGACY_CHARS = "0123456789abcdefklmnor";
@@ -50,14 +51,16 @@ public class Motd {
 
     private final int max;
 
-    private final int online;
+    private final int minOnline;
+    private final int maxOnline;
 
     public Motd(Configuration config) {
         this.favicon = generateFavicon(config);
 
         this.max = config.getInt("max", -1);
 
-        this.online = config.getInt("online", -1);
+        this.minOnline = config.getInt("min-online", -1);
+        this.maxOnline = config.getInt("max-online", -1);
 
         // version 会作为纯文本显示在服务器列表中, 不能转换成 MiniMessage 标签
         this.version = ChatColor.translateAlternateColorCodes('&', config.getString("version", ""));
@@ -71,7 +74,7 @@ public class Motd {
         String bottomLine = blankToNull(legacyToMiniMessage(config.getString("info-bottom-line", null)));
 
         if (topLine == null && bottomLine == null) {
-            this.info = deserialize(legacyToMiniMessage(MessageManager.get("motd-empty")));
+            this.info = deserialize(legacyToMiniMessage(ConfigManager.messages_motdEmpty()));
             return;
         }
 
@@ -92,7 +95,8 @@ public class Motd {
         try {
             return MINI_MESSAGE.deserialize(message);
         } catch (RuntimeException exception) {
-            TorosamyBungeeTool.getInstance().getLogger().log(Level.WARNING, "MOTD 文本解析失败: " + message, exception);
+            MessageUtils.WARNING(ConfigManager.messages_logMotdParseFailed()
+                    .replace("%message%", message), exception);
             return MINI_MESSAGE.deserialize(MINI_MESSAGE.escapeTags(message));
         }
     }
@@ -152,14 +156,16 @@ public class Motd {
         File directory = new File(TorosamyBungeeTool.getInstance().getDataFolder(), "favicon");
 
         if (!directory.exists() && !directory.mkdirs()) {
-            TorosamyBungeeTool.getInstance().getLogger().warning("无法创建图标文件夹: " + directory.getAbsolutePath());
+            MessageUtils.WARNING(ConfigManager.messages_logMotdFaviconFolderFailed()
+                    .replace("%path%", directory.getAbsolutePath()));
             return null;
         }
 
         File iconFile = new File(directory, fileName);
 
         if (!iconFile.exists()) {
-            TorosamyBungeeTool.getInstance().getLogger().warning("图标文件不存在: " + iconFile.getAbsolutePath());
+            MessageUtils.WARNING(ConfigManager.messages_logMotdFaviconMissing()
+                    .replace("%path%", iconFile.getAbsolutePath()));
             return null;
         }
 
@@ -167,21 +173,23 @@ public class Motd {
             BufferedImage image = ImageIO.read(iconFile);
 
             if (image == null) {
-                TorosamyBungeeTool.getInstance().getLogger().warning("无法读取图标文件(格式不支持): " + iconFile.getName());
+                MessageUtils.WARNING(ConfigManager.messages_logMotdFaviconInvalid()
+                        .replace("%file%", iconFile.getName()));
                 return null;
             }
 
             if (image.getWidth() != 64 || image.getHeight() != 64) {
-                TorosamyBungeeTool.getInstance().getLogger().warning(
-                        "图标必须是 64x64 像素: " + iconFile.getName()
-                                + " (当前 " + image.getWidth() + "x" + image.getHeight() + ")"
-                );
+                MessageUtils.WARNING(ConfigManager.messages_logMotdFaviconSize()
+                        .replace("%file%", iconFile.getName())
+                        .replace("%width%", String.valueOf(image.getWidth()))
+                        .replace("%height%", String.valueOf(image.getHeight())));
                 return null;
             }
 
             return Favicon.create(image);
         } catch (Exception exception) {
-            TorosamyBungeeTool.getInstance().getLogger().log(Level.WARNING, "加载图标失败: " + iconFile.getName(), exception);
+            MessageUtils.WARNING(ConfigManager.messages_logMotdFaviconLoadFailed()
+                    .replace("%file%", iconFile.getName()), exception);
             return null;
         }
     }
@@ -199,6 +207,22 @@ public class Motd {
     }
 
     public int getOnline() {
-        return online;
+        if (minOnline < 0 || maxOnline < 0) {
+            return -1;
+        }
+
+        if (maxOnline < minOnline) {
+            return -1;
+        }
+
+        return ThreadLocalRandom.current().nextInt(minOnline, maxOnline + 1);
+    }
+
+    public int getMinOnline() {
+        return minOnline;
+    }
+
+    public int getMaxOnline() {
+        return maxOnline;
     }
 }

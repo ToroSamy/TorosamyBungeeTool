@@ -1,15 +1,16 @@
-package net.torosamy.torosamyBungeeTool.joinfailure;
+package net.torosamy.torosamyBungeeTool.listener;
 
 import io.netty.channel.Channel;
 import net.md_5.bungee.api.event.PostLoginEvent;
 import net.md_5.bungee.api.event.PreLoginEvent;
 import net.md_5.bungee.api.plugin.Listener;
 import net.md_5.bungee.event.EventHandler;
-import net.torosamy.torosamyBungeeTool.TorosamyBungeeTool;
+import net.torosamy.torosamyBungeeTool.config.ConfigManager;
+import net.torosamy.torosamyBungeeTool.joinfailure.KickInterceptor;
+import net.torosamy.torosamyBungeeTool.utils.MessageUtils;
 
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
-import java.util.logging.Level;
 
 /**
  * 在玩家连接建立时装上 {@link KickInterceptor}.
@@ -124,8 +125,6 @@ public class JoinFailureListener implements Listener {
         }
 
         warned = true;
-        TorosamyBungeeTool.getInstance().getLogger().log(
-                Level.WARNING, "无法接管玩家连接通道, 进服失败统一提示将不可用", throwable
-        );
+        MessageUtils.WARNING(ConfigManager.messages_logJoinFailureInterceptFailed(), throwable);
     }
 }

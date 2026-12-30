@@ -38,7 +38,7 @@ public class PingListener implements Listener {
                 players.setMax(motd.getMax());
             }
 
-            if (motd.getOnline() >= 0) {
+            if (motd.getOnline() >= 0 ) {
                 players.setOnline(motd.getOnline());
             }
 

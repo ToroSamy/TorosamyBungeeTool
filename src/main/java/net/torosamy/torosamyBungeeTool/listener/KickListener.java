@@ -10,17 +10,12 @@ import net.md_5.bungee.api.event.ServerKickEvent;
 import net.md_5.bungee.api.plugin.Listener;
 import net.md_5.bungee.event.EventHandler;
 import net.torosamy.torosamyBungeeTool.TorosamyBungeeTool;
-import net.torosamy.torosamyBungeeTool.kick.KickSettings;
+import net.torosamy.torosamyBungeeTool.config.ConfigManager;
+import net.torosamy.torosamyBungeeTool.utils.MessageUtils;
 
-/**
- * 原 BungeeKick 插件功能: 玩家被某个子服踢出时, 改为转送到配置的目标服务器.
- */
 public class KickListener implements Listener {
     private final TorosamyBungeeTool plugin;
 
-    /**
-     * 上一次告警过的目标服务器名, 用于避免刷屏
-     */
     private String warnedServerName;
 
     public KickListener(TorosamyBungeeTool plugin) {
@@ -29,16 +24,15 @@ public class KickListener implements Listener {
 
     @EventHandler
     public void onServerKick(ServerKickEvent event) {
-        KickSettings settings = plugin.getKickSettings();
-
-        if (!settings.isEnabled()) {
+        if (!ConfigManager.kick_enabled()) {
             return;
         }
 
-        ServerInfo target = plugin.getProxy().getServerInfo(settings.getServerName());
+        String serverName = ConfigManager.kick_serverName();
+        ServerInfo target = plugin.getProxy().getServerInfo(serverName);
 
         if (target == null) {
-            warnMissingServer(settings.getServerName());
+            warnMissingServer(serverName);
             return;
         }
 
@@ -58,11 +52,11 @@ public class KickListener implements Listener {
         event.setCancelled(true);
         event.setCancelServer(target);
 
-        if (!settings.isShowKickMessage()) {
+        if (!ConfigManager.kick_showKickMessage()) {
             return;
         }
 
-        String message = ChatColor.translateAlternateColorCodes('&', settings.getKickMessage()) + kickReason(event.getReason());
+        String message = ChatColor.translateAlternateColorCodes('&', ConfigManager.kick_kickMessage()) + kickReason(event.getReason());
         player.sendMessage(TextComponent.fromLegacy(message));
     }
 
@@ -92,6 +86,7 @@ public class KickListener implements Listener {
         }
 
         warnedServerName = serverName;
-        plugin.getLogger().warning("kick.server-name 指向的服务器不存在: " + serverName + ", 已跳过本次转送");
+        MessageUtils.WARNING(ConfigManager.messages_logKickServerNotFound()
+                .replace("%server%", serverName));
     }
 }

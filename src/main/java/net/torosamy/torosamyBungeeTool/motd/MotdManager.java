@@ -1,12 +1,12 @@
 package net.torosamy.torosamyBungeeTool.motd;
 
 import net.md_5.bungee.config.Configuration;
-import net.torosamy.torosamyBungeeTool.TorosamyBungeeTool;
+import net.torosamy.torosamyBungeeTool.config.ConfigManager;
+import net.torosamy.torosamyBungeeTool.utils.MessageUtils;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
-import java.util.logging.Level;
 
 public final class MotdManager {
     private static final List<Motd> MOTDS = new ArrayList<>();
@@ -46,9 +46,8 @@ public final class MotdManager {
 
                     loaded.add(new Motd(section));
                 } catch (Exception exception) {
-                    TorosamyBungeeTool.getInstance().getLogger().log(
-                            Level.WARNING, "加载 MOTD [" + key + "] 失败, 已跳过", exception
-                    );
+                    MessageUtils.WARNING(ConfigManager.messages_logMotdLoadFailed()
+                            .replace("%key%", key), exception);
                 }
             }
         }
@@ -59,7 +58,7 @@ public final class MotdManager {
         }
 
         if (loaded.isEmpty()) {
-            TorosamyBungeeTool.getInstance().getLogger().warning("未找到有效的 MOTD 配置, 请检查 config.yml 的 motds 段");
+            MessageUtils.WARNING(ConfigManager.messages_logMotdEmptyConfig());
         }
     }
 }
