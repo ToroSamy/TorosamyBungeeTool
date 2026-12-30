@@ -1,63 +1,86 @@
 # TorosamyBungeeTool
 
-BungeeCord 代理端工具插件：随机 MOTD / 服务器图标、踢出转送、进服失败统一提示与玩家连接记录导出。
+BungeeCord / Waterfall 代理端综合工具插件：随机 MOTD 与服务器图标、列表信息覆盖、踢出转送、进服失败统一提示、玩家连接尝试记录导出，以及供 QQ 机器人使用的 WebSocket 桥接透传。
 
 ## 功能特性
 
-- **随机 MOTD**：`config.yml` 的 `motds` 段可配置多套 MOTD，每次服务器列表刷新随机选择一套；文本支持 MiniMessage（渐变、加粗等）与 `&` / `§` 传统颜色代码。
-- **服务器图标**：每套 MOTD 可指定 `favicon` 目录下的 64×64 图片作为服务器图标。
-- **列表信息覆盖**：可自定义显示版本名、最大人数、在线人数与悬停玩家样本列表。
-- **踢出转送（原 BungeeKick 功能）**：玩家被某个子服踢出时自动转送到 `kick.server-name`，可选把踢出原因发给玩家；若玩家正是从目标服务器被踢出，则不再转送，避免无限重连。
-- **进服失败统一提示**：拦截发往客户端的断线包，把 BungeeCord 自带的英文失败原因替换为 `join-failure.message`，仅在玩家尚未进入任何子服时生效。
-- **连接记录**：在玩家登录阶段记录尝试连接的玩家名与时间，可用 `/name look` 查看、`/name save` 导出到 `logs/<uuid>.log`，插件关闭时也会自动导出。
-- **运维指令**：`/connect` 手动把在线玩家送往指定子服，`/tbt status` 查看 MOTD 数量、踢出转送状态与未导出记录数。
+- **随机 MOTD**：`config.yml` 的 `motds` 段可配置多套 MOTD，每次服务器列表刷新随机选择一套；支持 MiniMessage 与 `&`、`§` 传统颜色代码。
+- **服务器图标**：每套 MOTD 可引用 `favicon/` 目录下的 64×64 PNG 图标。
+- **列表信息覆盖**：可自定义版本名、最大人数、随机在线人数区间与悬停玩家样本。
+- **踢出转送**：玩家被子服踢出时自动转送到 `kick.server-name`，可选显示被踢原因；若玩家正是从目标服务器被踢出，则不再重复转送。
+- **进服失败统一提示**：拦截发往客户端的断线包，将 BungeeCord 自带的英文失败原因替换为 `join-failure.message`，只对尚未进入任何子服的玩家生效。
+- **连接尝试记录**：在玩家登录阶段记录尝试连接的玩家名与时间，可用 `/tbt track look` 查看、`/tbt track save` 导出到 `logs/<uuid>.log`，插件关闭时也会自动导出。
+- **运维指令**：`/tbt connect` 手动把在线玩家送往指定子服，`/tbt status` 查看 MOTD 数量、踢出转送状态与未导出记录数。
+- **QQ 机器人桥接**：
+  - 代理端内置 WebSocket 服务端，机器人通过 `Authorization: Bearer <token>` 连接。
+  - 代理端只做透传，不构造、不解析事件 JSON，也不绑定具体子服插件。
+  - 子服插件通过 `torosamy:bridge` 发来的原始 JSON 直接转发给机器人；机器人发来的原始 JSON 直接转发给所有后端子服。
+  - 支持最大连接数、单帧消息长度、每秒请求数限制与 WebSocket 心跳。
 
 ## 环境要求
 
 | 项目 | 要求 |
 | --- | --- |
-| 服务端 | BungeeCord 及其兼容代理端（如 Waterfall），Java 17 及以上 |
-| 前置插件 | 无（本插件不依赖任何其他插件） |
+| 代理端 | BungeeCord 及其兼容代理端（如 Waterfall） |
+| Java | Java 17 及以上 |
+| 前置插件 | 无 |
+| 桥接端口 | 默认 `25566`，机器人需要能访问代理端该端口 |
 
 ## 安装
 
-1. 将本插件的 `.jar` 放入代理端（BungeeCord）的 `plugins/` 目录，**不要**放到子服的 `plugins/`。
-2. 重启代理，插件会自动生成 `plugins/TorosamyBungeeTool/config.yml`、`favicon/` 与 `logs/` 目录。
-3. 如需自定义服务器图标，把 64×64 的图片放入 `plugins/TorosamyBungeeTool/favicon/`，并在 `motds` 中用 `image: 文件名` 引用。
-4. 按需修改 `motds`、`kick`、`join-failure`、`messages` 各段。
-5. 执行 `/tbt reload` 使配置生效（`/tbt` 不带参数也会重载）。
+1. 将构建出的 `.jar` 放入代理端的 `plugins/` 目录，**不要**放到子服的 `plugins/`。
+2. 重启代理端，插件会生成：
+   - `plugins/TorosamyBungeeTool/config.yml`
+   - `plugins/TorosamyBungeeTool/favicon/`
+   - `plugins/TorosamyBungeeTool/logs/`
+3. 如需自定义服务器图标，将 64×64 图片放入 `favicon/`，并在 `motds` 中通过 `image: 文件名` 引用。
+4. 按需修改 `motds`、`kick`、`join-failure`、`bridge`、`admin-permission`、`messages`。
+5. 子服插件需要注册同名插件消息频道，例如：
+
+```java
+String channel = "torosamy:bridge";
+
+getServer().getMessenger().registerOutgoingPluginChannel(this, channel);
+getServer().getMessenger().registerIncomingPluginChannel(this, channel, listener);
+```
+
+6. 执行 `/tbt reload` 使配置和 MOTD 生效；`bridge` 的监听地址、端口、启用状态或频道修改后需要重启代理端。
 
 ## 指令
 
-| 指令 | 说明 | 所需权限 |
-| --- | --- | --- |
-| `/tbt` | 重载配置（等同于 `/tbt reload`） | `torosamybungeetool.admin` |
-| `/tbt reload` | 重载 `config.yml`，重新加载 MOTD、转送与提示文本 | `torosamybungeetool.admin` |
-| `/tbt status` | 查看 MOTD 数量、踢出转送状态、未导出的连接记录数 | `torosamybungeetool.admin` |
-| `/torosamybungeetool` | `/tbt` 的别名 | `torosamybungeetool.admin` |
-| `/connect <子服名> <玩家名>` | 把在线玩家发送到指定子服 | `torosamybungeetool.admin` |
-| `/name look` | 列出当前记录到的连接尝试（玩家名与时间戳） | `torosamybungeetool.admin` |
-| `/name save` | 把连接记录导出到 `logs` 目录 | `torosamybungeetool.admin` |
+插件注册的主指令为 `/torosamybungeetool`，别名为 `/tbt`。
+
+| 指令 | 说明 |
+| --- | --- |
+| `/tbt` / `/tbt help` | 显示 `messages.help` 中的帮助列表 |
+| `/tbt reload` | 重载 `config.yml`，重新加载 MOTD、踢出转送提示与全部消息文本 |
+| `/tbt status` | 查看 MOTD 数量、踢出转送状态、未导出的连接记录数 |
+| `/tbt connect <子服名> <玩家名>` | 把在线玩家送往指定子服 |
+| `/tbt track look` | 查看当前记录的玩家连接尝试（玩家名与时间戳） |
+| `/tbt track save` | 把当前连接记录导出到 `logs` 目录 |
+
+所有指令均需要权限节点 `admin-permission`，默认 `torosamybungeetool.admin`。
 
 ## 权限
 
 | 权限节点 | 说明 | 默认 |
 | --- | --- | --- |
-| `torosamybungeetool.admin` | 使用 `/tbt`、`/connect`、`/name` 全部指令 | 需权限插件授予 |
+| `torosamybungeetool.admin` | 使用 `/tbt`、`/tbt reload`、`/tbt status`、`/tbt connect`、`/tbt track` | 需权限插件授予 |
 
-BungeeCord 没有内置权限系统，需通过 LuckPerms 等支持代理端的权限插件授予；控制台默认拥有该权限。
+BungeeCord 本身没有内置权限系统，需要 LuckPerms 等支持代理端的权限插件授予；控制台默认拥有该权限。
 
 ## 配置文件
 
-运行时生成 `config.yml`，并自动创建 `favicon/`（服务器图标）与 `logs/`（导出的连接记录）目录。
+运行时生成 `config.yml`，并自动创建 `favicon/` 与 `logs/` 目录。
 
 ```yaml
 motds:
-  default:
+  www:
     image: 1.png
     version: "purpur-26.3"
     max: 2026
-    online: 100
+    min-online: 90
+    max-online: 100
     sample:
       - "§c任何问题, 请前往官网联系我们!"
     info-top-line: "  <gradient:#A8E6CF:#DCEDC1>&l第一行 MOTD"
@@ -71,7 +94,20 @@ kick:
 
 join-failure:
   enabled: true
-  message: "&c加入失败, 请前往官网联系我们!"
+  message: "&c加入失败, 请前往官网 https://www.bitlie.net 联系我们!"
+
+bridge:
+  enabled: true
+  bind: "0.0.0.0"
+  port: 25566
+  token: "你的机器人共享密钥"
+  max-connections: 1
+  ping-interval-seconds: 30
+  max-message-bytes: 65536
+  request-rate-limit: 20
+  channel: "torosamy:bridge"
+
+admin-permission: "torosamybungeetool.admin"
 
 messages:
   no-permission: "&b[服务器娘]&c你没有权限执行该指令"
@@ -80,23 +116,24 @@ messages:
 
 ### motds
 
-`motds` 下每个子节点是一套 MOTD，键名随意：
+`motds` 下每个子节点是一套 MOTD，键名可自定义：
 
 | 配置项 | 说明 |
 | --- | --- |
-| `image` | `favicon/` 目录下的图片文件名，必须是 64×64 像素 |
-| `version` | 服务器列表中显示的版本名（纯文本，支持 `&` 颜色代码） |
-| `max` / `online` | 覆盖显示的最大人数 / 在线人数，负数表示不覆盖 |
+| `image` | `favicon/` 下的图片文件名，必须为 64×64 且能被 ImageIO 读取 |
+| `version` | 服务器列表中显示的版本名，纯文本，支持 `&` 颜色代码 |
+| `max` | 服务器列表显示的最大人数 |
+| `min-online` / `max-online` | 在线人数显示范围，每次列表刷新在区间内随机取值；任一为负数或 `max-online < min-online` 时不覆盖 |
 | `sample` | 悬停时显示的玩家样本列表，支持 `&` / `§` 颜色代码 |
-| `info-top-line` / `info-bottom-line` | 两行 MOTD 文本，支持 MiniMessage 与 `&` / `§` 颜色代码；都为空时显示 `messages.motd-empty` |
+| `info-top-line` / `info-bottom-line` | 两行 MOTD 文本，支持 MiniMessage 与 `&` / `§` 颜色代码；两行都为空时使用 `messages.motd-empty` |
 
 ### kick
 
 | 配置项 | 说明 |
 | --- | --- |
-| `enabled` | 是否启用踢出转送，`false` 时关闭 |
-| `server-name` | 玩家被踢出后转送的目标子服名，必须已在代理配置中存在 |
-| `show-kick-message` | 是否把踢出原因发给玩家 |
+| `enabled` | 是否启用踢出转送 |
+| `server-name` | 被踢后的目标子服名，必须存在于代理配置中 |
+| `show-kick-message` | 是否把被踢原因发给玩家 |
 | `kick-message` | 提示前缀，后面拼接被踢原因，支持 `&` 与 `§` |
 
 ### join-failure
@@ -106,26 +143,130 @@ messages:
 | `enabled` | 是否启用进服失败统一提示 |
 | `message` | 玩家尚未进入任何子服就被断开时显示的提示，支持 `&` 与 `§` |
 
+该功能通过接管玩家连接的 Netty 通道实现；若当前代理版本不兼容，控制台会输出 `无法接管玩家连接通道` 警告，此时仅该功能不可用。
+
+### bridge
+
+| 配置项 | 说明 |
+| --- | --- |
+| `enabled` | 是否启动 WebSocket 桥接服务，`false` 时不监听端口 |
+| `bind` | WebSocket 监听地址，默认 `0.0.0.0` |
+| `port` | WebSocket 端口，默认 `25566`，需要防火墙放行 |
+| `token` | 机器人握手使用的 token，格式为 `Authorization: Bearer <token>`；留空时桥接服务不启动 |
+| `max-connections` | 最大机器人 WebSocket 连接数，连接数达到上限时会关闭旧连接 |
+| `ping-interval-seconds` | WebSocket 心跳间隔（秒），`<= 0` 关闭 |
+| `max-message-bytes` | WebSocket 单帧最大字符数 |
+| `request-rate-limit` | 每个连接每秒最多处理的机器人消息数，`<= 0` 关闭 |
+| `channel` | 与后端子服通信的插件消息频道，默认 `torosamy:bridge` |
+
+`bridge` 只负责代理端转发，不会自己生成事件 JSON，也不会解析事件内容：
+
+- 后端插件 -> `torosamy:bridge` -> 代理端 -> WebSocket -> 机器人
+- 机器人 -> WebSocket -> 代理端 -> `torosamy:bridge` -> 所有后端子服插件
+
+后端插件需要自行注册 `torosamy:bridge` 的 incoming/outgoing channel，并自行处理 JSON 字段。
+
+`bridge` 的 `enabled`、`bind`、`port`、`channel` 修改后需要重启代理端；`token`、消息限制等配置在重新加载后对新连接生效。
+
+### admin-permission
+
+配置管理员权限节点，默认 `torosamybungeetool.admin`。
+
 ### messages
 
-所有玩家可见的提示文本（无权限、用法提示、重载 / 状态输出、连接与记录提示、无 MOTD 时的列表文本等），支持 `&` 与 `§` 颜色代码和占位符；缺少的键会回退到插件内置默认文本。
+所有玩家可见提示文本和 `messages.log.*` 控制台日志都在这里配置：
+
+- 玩家提示支持 `&` 与 `§` 颜色代码。
+- 可用占位符包括 `%motd_amount%`、`%kick_status%`、`%records%`、`%server%`、`%player%`、`%time%` 等，具体见各配置项注释。
+- `messages.help` 和 `messages.status` 是字符串列表。
+- 缺少的配置项会回退到插件内置默认文本。
+
+## 桥接协议
+
+代理端是纯透传层，不限制业务 JSON 结构，但需要遵守以下约定：
+
+- 后端插件发事件给机器人：
+
+```json
+{
+  "plugin": "TorosamyChat:serverToGroup",
+  "params": {
+    "message": "[玩家]Steve: 大家好"
+  }
+}
+```
+
+- 机器人发送请求给后端子服：
+
+```json
+{
+  "plugin": "TorosamyChat",
+  "action": "torosamy:bridge",
+  "params": {
+    "message": "&a[群聊]Steve: &f大家好",
+    "sender": "Steve"
+  }
+}
+```
+
+后端插件通过 `player.sendPluginMessage(plugin, "torosamy:bridge", bytes)` 发送原始 UTF-8 JSON；收到机器人请求后按 `plugin`、`action` 等字段过滤自己需要处理的消息。
+
+注意：
+
+- Bukkit / Paper 插件向代理端发送插件消息前必须注册 outgoing channel，否则会抛出 `ChannelNotRegisteredException`。
+- 接收 BungeeCord 转发消息的插件必须注册 incoming channel。
+- 插件消息原始大小受 Minecraft 限制，单条不超过约 `32767` 字节。
+- 如果机器人握手日志出现 `404`，通常表示代理端拒绝了鉴权；请查看代理端日志是否有 `拒绝未授权桥接连接`，并核对 `bridge.token` 是否完全一致。
+
+## 重载与生效范围
+
+执行 `/tbt reload` 会重新加载：
+
+- `motds` 与 MOTD 图标
+- `kick` 提示配置
+- `join-failure` 提示配置
+- `messages` 玩家提示和控制台日志文本
+- `admin-permission`
+
+`bridge` 的监听地址、端口、启用状态和频道变化需要重启代理端；已建立连接和监听器不会因为 `/tbt reload` 自动重建。
+
+玩家连接记录不会因为 `/tbt reload` 清空；执行 `/tbt track save` 后才会清空已导出的记录。
+
+## 构建
+
+要求 JDK 17：
+
+```bash
+mvn clean package
+```
+
+产物位于 `target/TorosamyBungeeTool-<version>.jar`。插件使用 BungeeCord API（`provided`），并将 Java-WebSocket / SLF4J 重定位打包进插件。
 
 ## 常见问题
 
 **Q：服务器列表没有显示自定义 MOTD？**
-检查 `motds` 下是否有有效配置，执行 `/tbt status` 查看 MOTD 数量；数量为 0 时控制台会输出警告，列表会显示 `messages.motd-empty` 的文本。
+检查 `motds` 是否有有效配置，执行 `/tbt status` 查看 MOTD 数量；数量为 0 时控制台会输出警告，列表显示 `messages.motd-empty`。
 
 **Q：服务器图标不显示？**
-图片必须放在 `plugins/TorosamyBungeeTool/favicon/`，且为 64×64 像素、能被 ImageIO 正常读取；控制台会提示文件不存在、格式不支持或尺寸不符的原因。
+图片必须在 `plugins/TorosamyBungeeTool/favicon/`，且是 64×64 像素、可被 ImageIO 正常读取；控制台会输出文件不存在、格式不支持或尺寸不符的原因。
 
 **Q：玩家被踢出后没有转送到大厅？**
-确认 `kick.enabled` 为 `true`、`kick.server-name` 拼写与代理配置中的子服名一致；目标服务器不存在时控制台会输出警告并跳过转送。
+确认 `kick.enabled` 为 `true`、`kick.server-name` 与代理配置中的子服名一致；目标服务器不存在时控制台会警告并跳过转送。
 
 **Q：进服失败时仍显示英文原因？**
-该功能需要接管玩家连接的 Netty 通道，若控制台出现「无法接管玩家连接通道」警告，说明当前代理版本不兼容，此功能不可用。
+该功能需要接管玩家连接的 Netty 通道；如果控制台出现 `无法接管玩家连接通道` 警告，说明当前代理版本不兼容。
 
-**Q：`/name look` 显示没有记录？**
-记录只包含玩家尝试连接代理时产生的条目；执行过 `/name save` 或插件关闭后，已导出的记录会被清空。
+**Q：`/tbt track look` 显示没有记录？**
+记录来自玩家连接代理时的 PreLogin 阶段；执行 `/tbt track save` 或插件关闭后，已导出的记录会被清空。
+
+**Q：机器人连接报 `404` / 握手失败？**
+通常是 `bridge.token` 不一致。检查代理端 `plugins/TorosamyBungeeTool/config.yml` 的 `bridge.token` 和机器人连接配置是否一致，修改后重启代理或重新加载配置，同时确认端口和防火墙已放行。
+
+**Q：机器人收到 MC 消息但 QQ 没显示？**
+确认子服插件已向 `torosamy:bridge` 发送原始 JSON，代理端日志中没有 `忽略非法插件消息` 或 `转发桥接消息到子服失败`，并检查机器人侧对 `plugin` 事件名和 `params` 的映射。
+
+**Q：子服报 `ChannelNotRegisteredException`？**
+子服插件发送插件消息前没有注册 outgoing channel，需要在 `onEnable` 调用 `getServer().getMessenger().registerOutgoingPluginChannel(this, "torosamy:bridge")`。
 
 **Q：修改配置后要重启吗？**
-不需要，执行 `/tbt reload` 即可重新加载 MOTD、转送与提示文本。
+普通配置执行 `/tbt reload` 即可；`bridge` 的绑定地址、端口、启用状态或频道修改后需要重启代理端。
