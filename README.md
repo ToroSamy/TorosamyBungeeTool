@@ -2,6 +2,16 @@
 
 BungeeCord / Waterfall 代理端综合工具插件：随机 MOTD 与服务器图标、列表信息覆盖、踢出转送、进服失败统一提示、玩家连接尝试记录导出，以及供 QQ 机器人使用的 WebSocket 桥接透传。
 
+> ⚠️ **重要：`config.yml` 中的 `bridge.token` 默认值只是随机生成的示例，请务必自行重新生成！**
+>
+> 预置的 `bridge.token` 仅用于演示配置格式，**不要**直接用于正式服务器。请自行生成一个新的随机 token，例如：
+>
+> ```bash
+> openssl rand -hex 32
+> ```
+>
+> 然后把代理端 `bridge.token`、机器人 `minecraftService.token` 以及各子服插件 `bungee.token` 全部改成这个新值，保持一致。
+
 ## 功能特性
 
 - **随机 MOTD**：`config.yml` 的 `motds` 段可配置多套 MOTD，每次服务器列表刷新随机选择一套；支持 MiniMessage 与 `&`、`§` 传统颜色代码。
@@ -143,7 +153,7 @@ messages:
 | `enabled` | 是否启动 WebSocket 桥接服务，`false` 时不监听端口 |
 | `bind` | WebSocket 监听地址，默认 `0.0.0.0` |
 | `port` | WebSocket 端口，默认 `25566`，需要防火墙放行 |
-| `token` | 机器人握手使用的 token，格式为 `Authorization: Bearer <token>`；留空时桥接服务不启动 |
+| `token` | 机器人握手使用的 token，格式为 `Authorization: Bearer <token>`；留空时桥接服务不启动。**配置中的默认值只是随机生成的示例，请自行生成新的随机 token 并与机器人、子服插件同步修改** |
 | `max-connections` | 最大机器人 WebSocket 连接数，连接数达到上限时会关闭旧连接 |
 | `ping-interval-seconds` | WebSocket 心跳间隔（秒），`<= 0` 关闭 |
 | `max-message-bytes` | WebSocket 单帧最大字符数 |
