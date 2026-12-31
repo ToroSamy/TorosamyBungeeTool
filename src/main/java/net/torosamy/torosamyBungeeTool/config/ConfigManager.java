@@ -34,10 +34,6 @@ public final class ConfigManager {
         return CONFIG.getBoolean("bridge.enabled", true);
     }
 
-    public static String bridge_channel() {
-        return CONFIG.getString("bridge.channel");
-    }
-
     public static String bridge_bind() {
         return CONFIG.getString("bridge.bind", "0.0.0.0");
     }
@@ -208,6 +204,14 @@ public final class ConfigManager {
         return CONFIG.getString("messages.log.bridge-connected", "机器人已连接: %address%");
     }
 
+    public static String messages_logBridgeBackendConnected() {
+        return CONFIG.getString("messages.log.bridge-backend-connected", "子服桥接已连接: %address%");
+    }
+
+    public static String messages_logBridgeBackendClosed() {
+        return CONFIG.getString("messages.log.bridge-backend-closed", "子服桥接连接关闭: %address%");
+    }
+
     public static String messages_logBridgeClosed() {
         return CONFIG.getString("messages.log.bridge-closed", "桥接连接关闭: code=%code% reason=%reason% remote=%remote%");
     }
@@ -222,14 +226,6 @@ public final class ConfigManager {
 
     public static String messages_logBridgeSendFailed() {
         return CONFIG.getString("messages.log.bridge-send-failed", "发送 WS 消息失败: %error%");
-    }
-
-    public static String messages_logBridgeInvalidPluginMessage() {
-        return CONFIG.getString("messages.log.bridge-invalid-plugin-message", "忽略非法插件消息，长度=%length%");
-    }
-
-    public static String messages_logBridgePluginMessageFailed() {
-        return CONFIG.getString("messages.log.bridge-plugin-message-failed", "转发桥接消息到子服失败: %error%");
     }
 
     public static String messages_logJoinFailureInterceptFailed() {

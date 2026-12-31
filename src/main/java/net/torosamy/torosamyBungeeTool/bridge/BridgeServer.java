@@ -1,7 +1,5 @@
 package net.torosamy.torosamyBungeeTool.bridge;
 
-import net.md_5.bungee.api.config.ServerInfo;
-import net.torosamy.torosamyBungeeTool.TorosamyBungeeTool;
 import net.torosamy.torosamyBungeeTool.config.ConfigManager;
 import net.torosamy.torosamyBungeeTool.utils.MessageUtils;
 import org.java_websocket.WebSocket;
@@ -17,13 +15,14 @@ import java.security.MessageDigest;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
 public final class BridgeServer extends WebSocketServer {
-    private static final int MAX_PLUGIN_MESSAGE_BYTES = 32767;
     private static BridgeServer instance;
 
     private final Map<WebSocket, RateWindow> rateWindows = new ConcurrentHashMap<>();
+    private final Set<WebSocket> backendConnections = ConcurrentHashMap.newKeySet();
     private volatile boolean started;
 
     private BridgeServer() {
@@ -48,11 +47,6 @@ public final class BridgeServer extends WebSocketServer {
         if (token == null || token.isBlank()) {
             MessageUtils.WARNING(ConfigManager.messages_logBridgeTokenEmpty());
             return;
-        }
-
-        String channel = ConfigManager.bridge_channel();
-        if (channel != null && !channel.isBlank()) {
-            TorosamyBungeeTool.getInstance().getProxy().registerChannel(channel);
         }
 
         started = true;
@@ -81,11 +75,6 @@ public final class BridgeServer extends WebSocketServer {
             MessageUtils.WARNING(ConfigManager.messages_logBridgeStopFailed()
                     .replace("%error%", String.valueOf(e.getMessage())));
         }
-
-        String channel = ConfigManager.bridge_channel();
-        if (channel != null && !channel.isBlank()) {
-            TorosamyBungeeTool.getInstance().getProxy().unregisterChannel(channel);
-        }
     }
 
     @Override
@@ -111,9 +100,16 @@ public final class BridgeServer extends WebSocketServer {
             return;
         }
 
+        if (isBackend(handshake)) {
+            backendConnections.add(conn);
+            MessageUtils.INFO(ConfigManager.messages_logBridgeBackendConnected()
+                    .replace("%address%", String.valueOf(conn.getRemoteSocketAddress())));
+            return;
+        }
+
         List<WebSocket> others = new ArrayList<>();
         for (WebSocket other : getConnections()) {
-            if (other != conn && other.isOpen()) {
+            if (other != conn && other.isOpen() && !backendConnections.contains(other)) {
                 others.add(other);
             }
         }
@@ -134,16 +130,28 @@ public final class BridgeServer extends WebSocketServer {
             conn.close(1009, "message too large");
             return;
         }
+
+        if (backendConnections.contains(conn)) {
+            sendToRobots(message);
+            return;
+        }
+
         if (!allowRequest(conn)) {
             conn.close(1008, "request rate limit exceeded");
             return;
         }
-        forwardToBackend(message);
+        sendToBackends(message);
     }
 
     @Override
     public void onClose(WebSocket conn, int code, String reason, boolean remote) {
         rateWindows.remove(conn);
+        boolean backend = backendConnections.remove(conn);
+        if (backend) {
+            MessageUtils.INFO(ConfigManager.messages_logBridgeBackendClosed()
+                    .replace("%address%", String.valueOf(conn.getRemoteSocketAddress())));
+            return;
+        }
         MessageUtils.INFO(ConfigManager.messages_logBridgeClosed()
                 .replace("%code%", String.valueOf(code))
                 .replace("%reason%", reason == null ? "" : reason)
@@ -169,37 +177,37 @@ public final class BridgeServer extends WebSocketServer {
     }
 
     public void sendRaw(String json) {
+        sendToRobots(json);
+    }
+
+    private void sendToRobots(String json) {
         if (json == null || json.isBlank()) {
             return;
         }
         for (WebSocket conn : new ArrayList<>(getConnections())) {
+            if (conn.isOpen() && !backendConnections.contains(conn)) {
+                sendRaw(conn, json);
+            }
+        }
+    }
+
+    private void sendToBackends(String json) {
+        if (json == null || json.isBlank()) {
+            return;
+        }
+        for (WebSocket conn : backendConnections) {
             if (conn.isOpen()) {
                 sendRaw(conn, json);
             }
         }
     }
 
-    private void forwardToBackend(String message) {
-        String channel = ConfigManager.bridge_channel();
-        if (channel == null || channel.isBlank()) {
-            return;
+    private static boolean isBackend(ClientHandshake handshake) {
+        String role = handshake.getFieldValue("X-Bridge-Role");
+        if (role == null) {
+            role = handshake.getFieldValue("x-bridge-role");
         }
-
-        byte[] payload = message.getBytes(StandardCharsets.UTF_8);
-        if (payload.length > MAX_PLUGIN_MESSAGE_BYTES) {
-            MessageUtils.WARNING(ConfigManager.messages_logBridgeInvalidPluginMessage()
-                    .replace("%length%", String.valueOf(payload.length)));
-            return;
-        }
-
-        for (ServerInfo info : TorosamyBungeeTool.getInstance().getProxy().getServers().values()) {
-            try {
-                info.sendData(channel, payload);
-            } catch (Exception e) {
-                MessageUtils.WARNING(ConfigManager.messages_logBridgePluginMessageFailed()
-                        .replace("%error%", String.valueOf(e.getMessage())));
-            }
-        }
+        return "backend".equalsIgnoreCase(role);
     }
 
     private boolean isAuthorized(ClientHandshake handshake) {

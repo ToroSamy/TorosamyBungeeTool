@@ -6,7 +6,6 @@ import net.torosamy.torosamyBungeeTool.bridge.BridgeServer;
 import net.torosamy.torosamyBungeeTool.commands.AdminCommand;
 import net.torosamy.torosamyBungeeTool.commands.TrackCommand;
 import net.torosamy.torosamyBungeeTool.config.ConfigManager;
-import net.torosamy.torosamyBungeeTool.listener.BridgeListener;
 import net.torosamy.torosamyBungeeTool.listener.ConnectListener;
 import net.torosamy.torosamyBungeeTool.listener.JoinFailureListener;
 import net.torosamy.torosamyBungeeTool.listener.KickListener;
@@ -36,7 +35,6 @@ public final class TorosamyBungeeTool extends Plugin {
         pluginManager.registerListener(this, new ConnectListener());
         pluginManager.registerListener(this, new KickListener(this));
         pluginManager.registerListener(this, new JoinFailureListener());
-        pluginManager.registerListener(this, new BridgeListener());
 
         BridgeServer.getInstance().startBridge();
 

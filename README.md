@@ -14,7 +14,7 @@ BungeeCord / Waterfall 代理端综合工具插件：随机 MOTD 与服务器图
 - **QQ 机器人桥接**：
   - 代理端内置 WebSocket 服务端，机器人通过 `Authorization: Bearer <token>` 连接。
   - 代理端只做透传，不构造、不解析事件 JSON，也不绑定具体子服插件。
-  - 子服插件通过 `torosamy:bridge` 发来的原始 JSON 直接转发给机器人；机器人发来的原始 JSON 直接转发给所有后端子服。
+  - 子服插件通过 WebSocket 长连接发来的原始 JSON 直接转发给机器人；机器人发来的原始 JSON 直接转发给所有已连接的子服插件。
   - 支持最大连接数、单帧消息长度、每秒请求数限制与 WebSocket 心跳。
 
 ## 环境要求
@@ -35,16 +35,8 @@ BungeeCord / Waterfall 代理端综合工具插件：随机 MOTD 与服务器图
    - `plugins/TorosamyBungeeTool/logs/`
 3. 如需自定义服务器图标，将 64×64 图片放入 `favicon/`，并在 `motds` 中通过 `image: 文件名` 引用。
 4. 按需修改 `motds`、`kick`、`join-failure`、`bridge`、`admin-permission`、`messages`。
-5. 子服插件需要注册同名插件消息频道，例如：
-
-```java
-String channel = "torosamy:bridge";
-
-getServer().getMessenger().registerOutgoingPluginChannel(this, channel);
-getServer().getMessenger().registerIncomingPluginChannel(this, channel, listener);
-```
-
-6. 执行 `/tbt reload` 使配置和 MOTD 生效；`bridge` 的监听地址、端口、启用状态或频道修改后需要重启代理端。
+5. 子服插件通过各自的 `BridgeClient` 建立 WebSocket 连接（握手头 `X-Bridge-Role: backend`）；在 `TorosamyChat` / `TorosamyEssential` 的 `config.yml` 的 `bungee` 段填写 `host`、`port`、`token`，其中 `host` / `port` 指向本插件 `bridge` 的监听地址。
+6. 执行 `/tbt reload` 使配置和 MOTD 生效；`bridge` 的监听地址、端口、启用状态修改后需要重启代理端。
 
 ## 指令
 
@@ -105,7 +97,6 @@ bridge:
   ping-interval-seconds: 30
   max-message-bytes: 65536
   request-rate-limit: 20
-  channel: "torosamy:bridge"
 
 admin-permission: "torosamybungeetool.admin"
 
@@ -157,16 +148,18 @@ messages:
 | `ping-interval-seconds` | WebSocket 心跳间隔（秒），`<= 0` 关闭 |
 | `max-message-bytes` | WebSocket 单帧最大字符数 |
 | `request-rate-limit` | 每个连接每秒最多处理的机器人消息数，`<= 0` 关闭 |
-| `channel` | 与后端子服通信的插件消息频道，默认 `torosamy:bridge` |
 
-`bridge` 只负责代理端转发，不会自己生成事件 JSON，也不会解析事件内容：
+`bridge` 只负责代理端转发，不会自己生成事件 JSON，也不会解析事件内容。代理端同时接受两类 WebSocket 连接：
 
-- 后端插件 -> `torosamy:bridge` -> 代理端 -> WebSocket -> 机器人
-- 机器人 -> WebSocket -> 代理端 -> `torosamy:bridge` -> 所有后端子服插件
+- **机器人连接**：握手头为 `Authorization: Bearer <token>`，不带角色头或角色为 `robot`。
+- **子服桥接连接**：握手头为 `Authorization: Bearer <token>` + `X-Bridge-Role: backend`，由子服插件各自内置的 `BridgeClient`（如 `TorosamyChat`、`TorosamyEssential`）建立，不依赖玩家连接，服务器没有玩家时也能实时收发。
 
-后端插件需要自行注册 `torosamy:bridge` 的 incoming/outgoing channel，并自行处理 JSON 字段。
+转发关系：
 
-`bridge` 的 `enabled`、`bind`、`port`、`channel` 修改后需要重启代理端；`token`、消息限制等配置在重新加载后对新连接生效。
+- 子服桥接连接 -> 代理端 -> 机器人连接
+- 机器人连接 -> 代理端 -> 所有子服桥接连接
+
+`bridge` 的 `enabled`、`bind`、`port` 修改后需要重启代理端；`token`、消息限制等配置在重新加载后对新连接生效。
 
 ### admin-permission
 
@@ -209,13 +202,10 @@ messages:
 }
 ```
 
-后端插件通过 `player.sendPluginMessage(plugin, "torosamy:bridge", bytes)` 发送原始 UTF-8 JSON；收到机器人请求后按 `plugin`、`action` 等字段过滤自己需要处理的消息。
+后端插件通过各自的 `BridgeClient` 发送/接收原始 JSON 字符串，它会用 `X-Bridge-Role: backend` 和 `Authorization: Bearer <bridge.token>` 连接到代理端。收到机器人请求后按 `plugin`、`action` 等字段过滤自己需要处理的消息。
 
 注意：
 
-- Bukkit / Paper 插件向代理端发送插件消息前必须注册 outgoing channel，否则会抛出 `ChannelNotRegisteredException`。
-- 接收 BungeeCord 转发消息的插件必须注册 incoming channel。
-- 插件消息原始大小受 Minecraft 限制，单条不超过约 `32767` 字节。
 - 如果机器人握手日志出现 `404`，通常表示代理端拒绝了鉴权；请查看代理端日志是否有 `拒绝未授权桥接连接`，并核对 `bridge.token` 是否完全一致。
 
 ## 重载与生效范围
@@ -263,10 +253,7 @@ mvn clean package
 通常是 `bridge.token` 不一致。检查代理端 `plugins/TorosamyBungeeTool/config.yml` 的 `bridge.token` 和机器人连接配置是否一致，修改后重启代理或重新加载配置，同时确认端口和防火墙已放行。
 
 **Q：机器人收到 MC 消息但 QQ 没显示？**
-确认子服插件已向 `torosamy:bridge` 发送原始 JSON，代理端日志中没有 `忽略非法插件消息` 或 `转发桥接消息到子服失败`，并检查机器人侧对 `plugin` 事件名和 `params` 的映射。
-
-**Q：子服报 `ChannelNotRegisteredException`？**
-子服插件发送插件消息前没有注册 outgoing channel，需要在 `onEnable` 调用 `getServer().getMessenger().registerOutgoingPluginChannel(this, "torosamy:bridge")`。
+确认子服插件的 `BridgeClient` 已连接到代理端（代理端日志有 `子服桥接已连接`），并检查子服插件 `bungee.host` / `bungee.port` / `bungee.token` 与代理端 `bridge` 配置是否一致。
 
 **Q：修改配置后要重启吗？**
-普通配置执行 `/tbt reload` 即可；`bridge` 的绑定地址、端口、启用状态或频道修改后需要重启代理端。
+普通配置执行 `/tbt reload` 即可；`bridge` 的绑定地址、端口、启用状态修改后需要重启代理端。
