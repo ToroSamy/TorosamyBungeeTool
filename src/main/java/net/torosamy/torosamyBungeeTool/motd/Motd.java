@@ -207,11 +207,7 @@ public class Motd {
     }
 
     public int getOnline() {
-        if (minOnline < 0 || maxOnline < 0) {
-            return -1;
-        }
-
-        if (maxOnline < minOnline) {
+        if (minOnline < 0 || maxOnline <= 0 || maxOnline < minOnline) {
             return -1;
         }
 

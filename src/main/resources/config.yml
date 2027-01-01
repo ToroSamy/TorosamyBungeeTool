@@ -3,6 +3,7 @@ motds:
     image: 1.png
     version: "purpur-26.3"
     max: 2026
+    # 随机伪在线人数范围；不配置或设为 0 时显示各子服实际在线人数（包含假人）
     min-online: 90
     max-online: 100
     sample:
@@ -46,6 +47,12 @@ join-failure:
   # 玩家还没进入到任何子服就被断开时显示的提示, 支持 & 与 § 颜色代码
   message: "&c加入失败, 请前往官网 https://www.bitlie.net 联系我们!"
 
+
+# 在线人数统计设置
+online-count:
+  # 是否把子服假人计入 %bungee_total% 以及 MOTD 默认在线人数
+  # 设为 false 时只统计代理上的真实玩家
+  include-fake-players: true
 
 bridge:
   enabled: true

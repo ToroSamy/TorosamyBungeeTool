@@ -10,6 +10,8 @@ import net.torosamy.torosamyBungeeTool.listener.ConnectListener;
 import net.torosamy.torosamyBungeeTool.listener.JoinFailureListener;
 import net.torosamy.torosamyBungeeTool.listener.KickListener;
 import net.torosamy.torosamyBungeeTool.listener.PingListener;
+import net.torosamy.torosamyBungeeTool.listener.PlayerCountListener;
+import net.torosamy.torosamyBungeeTool.motd.BackendOnlineTracker;
 import net.torosamy.torosamyBungeeTool.motd.MotdManager;
 import net.torosamy.torosamyBungeeTool.utils.MessageUtils;
 
@@ -32,11 +34,13 @@ public final class TorosamyBungeeTool extends Plugin {
         pluginManager.registerCommand(this, new AdminCommand());
 
         pluginManager.registerListener(this, new PingListener());
+        pluginManager.registerListener(this, new PlayerCountListener());
         pluginManager.registerListener(this, new ConnectListener());
         pluginManager.registerListener(this, new KickListener(this));
         pluginManager.registerListener(this, new JoinFailureListener());
 
         BridgeServer.getInstance().startBridge();
+        BackendOnlineTracker.start(this);
 
         MessageUtils.INFO(ConfigManager.messages_logPluginEnabled());
     }

@@ -16,7 +16,7 @@ BungeeCord / Waterfall 代理端综合工具插件：随机 MOTD 与服务器图
 
 - **随机 MOTD**：`config.yml` 的 `motds` 段可配置多套 MOTD，每次服务器列表刷新随机选择一套；支持 MiniMessage 与 `&`、`§` 传统颜色代码。
 - **服务器图标**：每套 MOTD 可引用 `favicon/` 目录下的 64×64 PNG 图标。
-- **列表信息覆盖**：可自定义版本名、最大人数、随机在线人数区间与悬停玩家样本。
+- **列表信息覆盖**：可自定义版本名、最大人数、随机在线人数区间与悬停玩家样本；未配置在线人数区间时自动使用定时 ping 子服得到的在线人数总和（包含子服 ServerPlayer 假人）。
 - **踢出转送**：玩家被子服踢出时自动转送到 `kick.server-name`，可选显示被踢原因；若玩家正是从目标服务器被踢出，则不再重复转送。
 - **进服失败统一提示**：拦截发往客户端的断线包，将 BungeeCord 自带的英文失败原因替换为 `join-failure.message`，只对尚未进入任何子服的玩家生效。
 - **连接尝试记录**：在玩家登录阶段记录尝试连接的玩家名与时间，可用 `/tbt track look` 查看、`/tbt track save` 导出到 `logs/<uuid>.log`，插件关闭时也会自动导出。
@@ -98,6 +98,9 @@ join-failure:
   enabled: true
   message: "&c加入失败, 请前往官网 https://www.bitlie.net 联系我们!"
 
+online-count:
+  include-fake-players: true
+
 bridge:
   enabled: true
   bind: "0.0.0.0"
@@ -124,7 +127,7 @@ messages:
 | `image` | `favicon/` 下的图片文件名，必须为 64×64 且能被 ImageIO 读取 |
 | `version` | 服务器列表中显示的版本名，纯文本，支持 `&` 颜色代码 |
 | `max` | 服务器列表显示的最大人数 |
-| `min-online` / `max-online` | 在线人数显示范围，每次列表刷新在区间内随机取值；任一为负数或 `max-online < min-online` 时不覆盖 |
+| `min-online` / `max-online` | 在线人数显示范围，每次列表刷新在区间内随机取值；`min-online < 0`、`max-online <= 0` 或 `max-online < min-online` 时不使用该区间，改用定时 ping 子服缓存的在线人数总和（每 5 秒刷新） |
 | `sample` | 悬停时显示的玩家样本列表，支持 `&` / `§` 颜色代码 |
 | `info-top-line` / `info-bottom-line` | 两行 MOTD 文本，支持 MiniMessage 与 `&` / `§` 颜色代码；两行都为空时使用 `messages.motd-empty` |
 
@@ -145,6 +148,12 @@ messages:
 | `message` | 玩家尚未进入任何子服就被断开时显示的提示，支持 `&` 与 `§` |
 
 该功能通过接管玩家连接的 Netty 通道实现；若当前代理版本不兼容，控制台会输出 `无法接管玩家连接通道` 警告，此时仅该功能不可用。
+
+### online-count
+
+| 配置项 | 说明 |
+| --- | --- |
+| `include-fake-players` | 是否把子服假人计入 `%bungee_total%` 以及 MOTD 未设置随机在线人数时的默认在线人数；设为 `false` 时只统计代理上的真实玩家 |
 
 ### bridge
 

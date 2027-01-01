@@ -6,6 +6,9 @@ import net.md_5.bungee.api.ServerPing;
 import net.md_5.bungee.api.event.ProxyPingEvent;
 import net.md_5.bungee.api.plugin.Listener;
 import net.md_5.bungee.event.EventHandler;
+import net.md_5.bungee.event.EventPriority;
+import net.torosamy.torosamyBungeeTool.config.ConfigManager;
+import net.torosamy.torosamyBungeeTool.motd.BackendOnlineTracker;
 import net.torosamy.torosamyBungeeTool.motd.Motd;
 import net.torosamy.torosamyBungeeTool.motd.MotdManager;
 
@@ -15,7 +18,7 @@ import java.util.UUID;
 
 public class PingListener implements Listener {
 
-    @EventHandler
+    @EventHandler(priority = EventPriority.HIGHEST)
     public void onProxyPing(ProxyPingEvent event) {
         ServerPing ping = event.getResponse();
 
@@ -32,14 +35,22 @@ public class PingListener implements Listener {
             ping.setFavicon(favicon);
         }
 
+        boolean includeFakePlayers = ConfigManager.onlineCount_includeFakePlayers();
         ServerPing.Players players = ping.getPlayers();
+        if (players == null && (motd.getMax() >= 0 || motd.getOnline() >= 0
+                || (includeFakePlayers && BackendOnlineTracker.isAvailable()))) {
+            players = new ServerPing.Players(0, 0, null);
+            ping.setPlayers(players);
+        }
         if (players != null) {
             if (motd.getMax() >= 0) {
                 players.setMax(motd.getMax());
             }
 
-            if (motd.getOnline() >= 0 ) {
+            if (motd.getOnline() >= 0) {
                 players.setOnline(motd.getOnline());
+            } else if (includeFakePlayers && BackendOnlineTracker.isAvailable()) {
+                players.setOnline(BackendOnlineTracker.getOnline());
             }
 
             List<String> sample = motd.getSample();

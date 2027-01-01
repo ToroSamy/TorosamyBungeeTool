@@ -66,6 +66,10 @@ public final class ConfigManager {
         return CONFIG.getSection("motds");
     }
 
+    public static boolean onlineCount_includeFakePlayers() {
+        return CONFIG.getBoolean("online-count.include-fake-players", true);
+    }
+
     public static boolean kick_enabled() {
         return CONFIG.getBoolean("kick.enabled", true);
     }
